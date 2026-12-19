@@ -275,10 +275,10 @@ class SocialMediaGraph:
 
         current_platform = values.get("current_platform")
         generated_content = None
-        if current_platform and values.get("generated_content"):
+        if is_waiting and current_platform:
             generated_content = {
                 "platform": current_platform,
-                "caption": values["generated_content"],
+                "caption": values.get("generated_content", ""),
                 "hashtags": values.get("hashtags", []),
                 "is_satisfied": values.get("is_satisfied", False),
             }

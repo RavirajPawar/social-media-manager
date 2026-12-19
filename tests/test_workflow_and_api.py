@@ -148,6 +148,17 @@ def test_graph_recovers_after_transient_generation_error():
     assert recovered["generated_content"]["caption"] == "Recovered IG draft"
 
 
+def test_graph_preserves_hashtag_only_draft_for_feedback():
+    llm, _ = make_fake_llm(["#coffee #morning #builders"])
+    graph = SocialMediaGraph(llm=llm)
+
+    step1 = graph.start_workflow("Coffee", ["instagram"])
+    assert step1["status"] == "awaiting_feedback"
+    assert step1["generated_content"] is not None
+    assert step1["generated_content"]["caption"] == ""
+    assert step1["generated_content"]["hashtags"] == ["coffee", "morning", "builders"]
+
+
 def test_fastapi_endpoints_end_to_end():
     llm, _ = make_fake_llm(
         [
