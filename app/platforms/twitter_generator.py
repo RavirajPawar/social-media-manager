@@ -16,7 +16,10 @@ class TwitterGenerator:
         self.llm = llm or LLMClient.create_llm()
 
     def generate_post(
-        self, user_content: str, feedback: Optional[str] = None
+        self,
+        user_content: str,
+        feedback: Optional[str] = None,
+        previous_content: Optional[str] = None,
     ) -> GeneratedContent:
         """
         Generate a Twitter post with engagement hooks and trending hashtags.
@@ -24,17 +27,20 @@ class TwitterGenerator:
         Args:
             user_content: The raw content/topic from user
             feedback: Optional feedback for refinement
+            previous_content: Optional previous draft to refine
 
         Returns:
             GeneratedContent: Structured Twitter content
         """
-        prompt_template = self._build_prompt(feedback)
+        prompt_template = self._build_prompt(feedback, previous_content)
         prompt = ChatPromptTemplate.from_template(prompt_template)
 
         chain = prompt | self.llm
         invoke_params = {"user_content": user_content}
         if feedback:
             invoke_params["feedback"] = feedback
+        if previous_content:
+            invoke_params["previous_content"] = previous_content
         response = chain.invoke(invoke_params)
 
         content, hashtags = self._parse_response(response.content)
@@ -46,7 +52,11 @@ class TwitterGenerator:
             platform="twitter", caption=content, hashtags=hashtags, is_satisfied=False
         )
 
-    def _build_prompt(self, feedback: Optional[str] = None) -> str:
+    def _build_prompt(
+        self,
+        feedback: Optional[str] = None,
+        previous_content: Optional[str] = None,
+    ) -> str:
         """Build Twitter-specific prompt."""
         base_prompt = """
         Create an engaging Twitter post about: {user_content}
@@ -66,9 +76,14 @@ class TwitterGenerator:
         """
 
         if feedback:
+            draft_section = (
+                "\n            CURRENT DRAFT: {previous_content}\n"
+                if previous_content
+                else ""
+            )
             return f"""
             Refine this Twitter post based on user feedback:
-            
+            {draft_section}
             FEEDBACK: {{feedback}}
             
             {base_prompt}

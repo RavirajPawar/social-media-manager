@@ -131,11 +131,16 @@ class SocialMediaGraph:
         platform = state["current_platform"]
         topic = state["user_topic"]
         feedback = state.get("user_feedback")
+        previous_content = state.get("generated_content") if feedback else None
 
         if platform == "instagram":
-            content_result = self.instagram_gen.generate_caption(topic, feedback)
+            content_result = self.instagram_gen.generate_caption(
+                topic, feedback, previous_content=previous_content
+            )
         elif platform == "twitter":
-            content_result = self.twitter_gen.generate_post(topic, feedback)
+            content_result = self.twitter_gen.generate_post(
+                topic, feedback, previous_content=previous_content
+            )
         else:
             raise ValueError(f"Unsupported platform: {platform}")
 

@@ -18,7 +18,10 @@ class InstagramGenerator:
         self._hashtag_cache = {}  # Simple cache for hashtag suggestions
 
     def generate_caption(
-        self, user_content: str, feedback: Optional[str] = None
+        self,
+        user_content: str,
+        feedback: Optional[str] = None,
+        previous_content: Optional[str] = None,
     ) -> GeneratedContent:
         """
         Generate an Instagram caption with SEO-optimized hashtags.
@@ -26,17 +29,20 @@ class InstagramGenerator:
         Args:
             user_content: The raw content/topic from user
             feedback: Optional feedback for refinement
+            previous_content: Optional previous draft to refine
 
         Returns:
             GeneratedContent: Structured content with caption and hashtags
         """
-        prompt_template = self._build_prompt(feedback)
+        prompt_template = self._build_prompt(feedback, previous_content)
         prompt = ChatPromptTemplate.from_template(prompt_template)
 
         chain = prompt | self.llm
         invoke_params = {"user_content": user_content}
         if feedback:
             invoke_params["feedback"] = feedback
+        if previous_content:
+            invoke_params["previous_content"] = previous_content
         response = chain.invoke(invoke_params)
 
         caption, hashtags = self._parse_response(response.content)
@@ -48,7 +54,11 @@ class InstagramGenerator:
             is_satisfied=False,  # User needs to confirm satisfaction
         )
 
-    def _build_prompt(self, feedback: Optional[str] = None) -> str:
+    def _build_prompt(
+        self,
+        feedback: Optional[str] = None,
+        previous_content: Optional[str] = None,
+    ) -> str:
         """Build the appropriate prompt based on context."""
         base_prompt = """
         Create an engaging Instagram caption for: {user_content}
@@ -68,9 +78,14 @@ class InstagramGenerator:
         """
 
         if feedback:
+            draft_section = (
+                "\n            CURRENT DRAFT: {previous_content}\n"
+                if previous_content
+                else ""
+            )
             return f"""
             Refine this Instagram caption based on user feedback:
-            
+            {draft_section}
             FEEDBACK: {{feedback}}
             
             {base_prompt}

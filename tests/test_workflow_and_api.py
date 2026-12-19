@@ -85,6 +85,7 @@ def test_graph_refinement_loop_and_multi_platform_completion():
     assert step2["generated_content"]["caption"] == "Refined IG draft with energy!"
     assert len(calls) == 2
     assert "Make it more energetic" in calls[1]
+    assert "Initial IG draft" in calls[1]
 
     # Approve Instagram -> advances to Twitter
     step3 = graph.resume_workflow(step1["thread_id"], "yes")
