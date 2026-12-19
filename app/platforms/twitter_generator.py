@@ -2,20 +2,21 @@
 Twitter-specific content generator with character limits and engagement optimization.
 """
 
-from langchain.prompts import ChatPromptTemplate
 import re
-from core.llm_client import LLMClient
-from models.schemas import GeneratedContent
+from typing import Optional
+from langchain_core.prompts import ChatPromptTemplate
+from app.core.llm_client import LLMClient
+from app.models.schemas import GeneratedContent
 
 
 class TwitterGenerator:
     """Generator for Twitter-specific content with engagement optimization."""
 
-    def __init__(self):
-        self.llm = LLMClient.create_llm()
+    def __init__(self, llm=None):
+        self.llm = llm or LLMClient.create_llm()
 
     def generate_post(
-        self, user_content: str, feedback: str = None
+        self, user_content: str, feedback: Optional[str] = None
     ) -> GeneratedContent:
         """
         Generate a Twitter post with engagement hooks and trending hashtags.
@@ -31,7 +32,10 @@ class TwitterGenerator:
         prompt = ChatPromptTemplate.from_template(prompt_template)
 
         chain = prompt | self.llm
-        response = chain.invoke({"user_content": user_content})
+        invoke_params = {"user_content": user_content}
+        if feedback:
+            invoke_params["feedback"] = feedback
+        response = chain.invoke(invoke_params)
 
         content, hashtags = self._parse_response(response.content)
 
@@ -42,7 +46,7 @@ class TwitterGenerator:
             platform="twitter", caption=content, hashtags=hashtags, is_satisfied=False
         )
 
-    def _build_prompt(self, feedback: str = None) -> str:
+    def _build_prompt(self, feedback: Optional[str] = None) -> str:
         """Build Twitter-specific prompt."""
         base_prompt = """
         Create an engaging Twitter post about: {user_content}
@@ -65,7 +69,7 @@ class TwitterGenerator:
             return f"""
             Refine this Twitter post based on user feedback:
             
-            FEEDBACK: {feedback}
+            FEEDBACK: {{feedback}}
             
             {base_prompt}
             """

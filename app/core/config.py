@@ -1,17 +1,20 @@
-from pydantic_settings import BaseSettings
 from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    openai_api_base: str = Field(..., validation_alias="OPENAI_API_BASE")
-    openai_api_key: str = Field(..., validation_alias="OPENAI_API_KEY")
-    openai_model_name: str = Field(..., validation_alias="OPENAI_MODEL_NAME")
+    openai_api_base: str = Field(default="", validation_alias="OPENAI_API_BASE")
+    openai_api_key: str = Field(default="", validation_alias="OPENAI_API_KEY")
+    openai_model_name: str = Field(default="", validation_alias="OPENAI_MODEL_NAME")
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
-settings = Settings()
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
 
 
 if __name__ == "__main__":

@@ -3,21 +3,22 @@ Instagram-specific content generator.
 Generates captions and SEO-optimized hashtags for Instagram.
 """
 
-from langchain.prompts import ChatPromptTemplate
 import re
-from core.llm_client import LLMClient
-from models.schemas import GeneratedContent
+from typing import Optional
+from langchain_core.prompts import ChatPromptTemplate
+from app.core.llm_client import LLMClient
+from app.models.schemas import GeneratedContent
 
 
 class InstagramGenerator:
     """Generator for Instagram-specific content."""
 
-    def __init__(self):
-        self.llm = LLMClient.create_llm()
+    def __init__(self, llm=None):
+        self.llm = llm or LLMClient.create_llm()
         self._hashtag_cache = {}  # Simple cache for hashtag suggestions
 
     def generate_caption(
-        self, user_content: str, feedback: str = None
+        self, user_content: str, feedback: Optional[str] = None
     ) -> GeneratedContent:
         """
         Generate an Instagram caption with SEO-optimized hashtags.
@@ -33,7 +34,10 @@ class InstagramGenerator:
         prompt = ChatPromptTemplate.from_template(prompt_template)
 
         chain = prompt | self.llm
-        response = chain.invoke({"user_content": user_content})
+        invoke_params = {"user_content": user_content}
+        if feedback:
+            invoke_params["feedback"] = feedback
+        response = chain.invoke(invoke_params)
 
         caption, hashtags = self._parse_response(response.content)
 
@@ -44,7 +48,7 @@ class InstagramGenerator:
             is_satisfied=False,  # User needs to confirm satisfaction
         )
 
-    def _build_prompt(self, feedback: str = None) -> str:
+    def _build_prompt(self, feedback: Optional[str] = None) -> str:
         """Build the appropriate prompt based on context."""
         base_prompt = """
         Create an engaging Instagram caption for: {user_content}
@@ -67,7 +71,7 @@ class InstagramGenerator:
             return f"""
             Refine this Instagram caption based on user feedback:
             
-            FEEDBACK: {feedback}
+            FEEDBACK: {{feedback}}
             
             {base_prompt}
             """

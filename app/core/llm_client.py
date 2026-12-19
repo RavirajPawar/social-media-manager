@@ -3,7 +3,7 @@ LLM client factory for creating configured language model instances.
 """
 
 from langchain_openai import ChatOpenAI
-from core.config import settings
+from app.core.config import get_settings
 
 
 class LLMClient:
@@ -20,11 +20,12 @@ class LLMClient:
         Raises:
             ValueError: If required settings are not configured.
         """
+        current_settings = get_settings()
         if not all(
             [
-                settings.openai_api_base,
-                settings.openai_api_key,
-                settings.openai_model_name,
+                current_settings.openai_api_base,
+                current_settings.openai_api_key,
+                current_settings.openai_model_name,
             ]
         ):
             raise ValueError(
@@ -33,9 +34,9 @@ class LLMClient:
             )
 
         return ChatOpenAI(
-            model=settings.openai_model_name,
-            openai_api_base=settings.openai_api_base,
-            openai_api_key=settings.openai_api_key,
+            model=current_settings.openai_model_name,
+            base_url=current_settings.openai_api_base,
+            api_key=current_settings.openai_api_key,
             temperature=0.7,
             max_retries=2,
             timeout=30,
