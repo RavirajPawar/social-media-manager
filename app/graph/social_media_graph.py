@@ -260,6 +260,14 @@ class SocialMediaGraph:
                     break
 
         is_waiting = interrupt_prompt is not None
+        has_pending = bool(snapshot.next)
+        if is_waiting:
+            status = "awaiting_feedback"
+        elif has_pending:
+            status = "failed"
+        else:
+            status = "completed"
+
         current_platform = values.get("current_platform")
         generated_content = None
         if current_platform and values.get("generated_content"):
@@ -272,8 +280,8 @@ class SocialMediaGraph:
 
         return {
             "thread_id": thread_id,
-            "status": "awaiting_feedback" if is_waiting else "completed",
-            "current_platform": current_platform if is_waiting else None,
+            "status": status,
+            "current_platform": current_platform if is_waiting or has_pending else None,
             "generated_content": generated_content if is_waiting else None,
             "processed_platforms": values.get("processed_platforms", []),
             "approved_content": values.get("approved_content", {}),
@@ -307,7 +315,7 @@ class SocialMediaGraph:
         return self._format_snapshot(tid)
 
     def resume_workflow(self, thread_id: str, feedback: str) -> Optional[dict]:
-        """Resume a paused workflow with user feedback or approval."""
+        """Resume a paused workflow with user feedback, or retry a failed pending step."""
         existing = self.get_workflow_state(thread_id)
         if existing is None:
             return None
@@ -315,7 +323,10 @@ class SocialMediaGraph:
             return existing
 
         config = {"configurable": {"thread_id": thread_id}}
-        self.graph.invoke(Command(resume=feedback), config=config)
+        if existing["status"] == "failed":
+            self.graph.invoke(None, config=config)
+        else:
+            self.graph.invoke(Command(resume=feedback), config=config)
         return self._format_snapshot(thread_id)
 
     def get_workflow_state(self, thread_id: str) -> Optional[dict]:

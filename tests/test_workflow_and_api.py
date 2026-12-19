@@ -115,6 +115,38 @@ def test_graph_skip_platform_does_not_mark_approved():
     assert step2["approved_content"] == {}
 
 
+def test_graph_recovers_after_transient_generation_error():
+    responses = iter(
+        [
+            "Initial IG draft\n\n#ig",
+            RuntimeError("temporary LLM outage"),
+            "Recovered IG draft\n\n#ig #recovered",
+        ]
+    )
+
+    def _invoke(_prompt_value):
+        item = next(responses)
+        if isinstance(item, Exception):
+            raise item
+        return AIMessage(content=item)
+
+    graph = SocialMediaGraph(llm=RunnableLambda(_invoke))
+    step1 = graph.start_workflow("Topic", ["instagram"])
+
+    with pytest.raises(RuntimeError, match="temporary LLM outage"):
+        graph.resume_workflow(step1["thread_id"], "Make it shorter")
+
+    # Failed step must not be reported as completed
+    failed_state = graph.get_workflow_state(step1["thread_id"])
+    assert failed_state["status"] == "failed"
+    assert failed_state["current_platform"] == "instagram"
+
+    # Retrying via resume_workflow advances the pending generation node
+    recovered = graph.resume_workflow(step1["thread_id"], "")
+    assert recovered["status"] == "awaiting_feedback"
+    assert recovered["generated_content"]["caption"] == "Recovered IG draft"
+
+
 def test_fastapi_endpoints_end_to_end():
     llm, _ = make_fake_llm(
         [

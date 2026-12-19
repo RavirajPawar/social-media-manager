@@ -62,7 +62,7 @@ class WorkflowResponse(BaseModel):
     """API response representing the current state of a workflow thread."""
 
     thread_id: str = Field(..., description="Workflow thread identifier")
-    status: Literal["awaiting_feedback", "completed"] = Field(
+    status: Literal["awaiting_feedback", "completed", "failed"] = Field(
         ..., description="Current workflow status"
     )
     current_platform: Optional[str] = Field(
