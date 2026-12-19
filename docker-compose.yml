@@ -19,19 +19,21 @@ services:
       retries: 10
       start_period: 60s # Give it time to download the model
 
-  # social-media-backend:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile.backend
-  #   container_name: social-media-backend
-  #   env_file:
-  #     - .env
-  #   ports:
-  #     - "8000:8000"
-  #   depends_on:
-  #     llm-engine:
-  #       condition: service_healthy
-  #   restart: unless-stopped
+  social-media-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: social-media-backend
+    environment:
+      - OPENAI_API_BASE=${OPENAI_API_BASE:-http://llm-engine:11434/v1}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-sk-dummy-key}
+      - OPENAI_MODEL_NAME=${OPENAI_MODEL_NAME:-gemma3:1b}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      llm-engine:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   ollama_data:
