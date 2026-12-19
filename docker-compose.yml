@@ -25,7 +25,7 @@ services:
       dockerfile: Dockerfile.backend
     container_name: social-media-backend
     environment:
-      - OPENAI_API_BASE=${DOCKER_OPENAI_API_BASE:-http://llm-engine:11434/v1}
+      - OPENAI_API_BASE=${OPENAI_API_BASE:-http://llm-engine:11434/v1}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-sk-dummy-key}
       - OPENAI_MODEL_NAME=${OPENAI_MODEL_NAME:-gemma3:1b}
     ports:
